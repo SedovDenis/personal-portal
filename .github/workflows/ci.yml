@@ -30,3 +30,13 @@ jobs:
 
       - name: Сборка приложения
         run: go build -o personal-portal .
+
+      
+      - name: Сохранение артефакта
+        uses: actions/upload-artifact@v7
+        with:
+          name: personal-portal-linux-amd64
+          path: personal-portal
+          if-no-files-found: error
+          retention-days: 7
+
