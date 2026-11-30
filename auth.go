@@ -521,6 +521,7 @@ func (a *portalAuth) deleteUser(w http.ResponseWriter, r *http.Request) {
 	for _, q := range []string{
 		`UPDATE folders SET owner_id=$1 WHERE owner_id=$2`,
 		`UPDATE note_templates SET owner_id=$1 WHERE owner_id=$2`,
+		`UPDATE calendar_events SET owner_id=$1 WHERE owner_id=$2`,
 	} {
 		if _, err = tx.Exec(ctx, q, admin.ID, id); err != nil {
 			log.Printf("auth transfer ownership: %v", err)

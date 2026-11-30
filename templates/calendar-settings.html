@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Настройки календаря — Personal Portal</title>
+    <link rel="stylesheet" href="/static/portal-shell.css?v=1">
+    <link rel="stylesheet" href="/static/calendar.css?v=1">
+</head>
+<body class="calendar-page">
+    {{template "portal-header" .Nav}}
+    <main class="calendar-settings-page">
+        <a class="calendar-back-link" href="/calendar">← Вернуться к календарю</a>
+        <header>
+            <p class="calendar-eyebrow">Личные настройки</p>
+            <h1>Настройки календаря</h1>
+            <p>Настройки сохраняются отдельно для каждого аккаунта.</p>
+        </header>
+        {{if .Saved}}<p class="calendar-settings-success" role="status">Настройки сохранены.</p>{{end}}
+        <form action="/calendar/settings" method="POST" class="calendar-settings-form">
+            <input type="hidden" name="csrf_token" value="{{.Token}}">
+            <section class="calendar-panel">
+                <h2>Отображение</h2>
+                <label>Начало недели
+                    <select name="week_starts_on">
+                        <option value="1" {{if eq .Settings.WeekStartsOn 1}}selected{{end}}>Понедельник</option>
+                        <option value="0" {{if eq .Settings.WeekStartsOn 0}}selected{{end}}>Воскресенье</option>
+                    </select>
+                </label>
+                <label>Часовой пояс
+                    <select name="timezone">
+                        <option value="Europe/Moscow" {{if eq .Settings.Timezone "Europe/Moscow"}}selected{{end}}>Москва (UTC+3)</option>
+                        <option value="Europe/Kaliningrad" {{if eq .Settings.Timezone "Europe/Kaliningrad"}}selected{{end}}>Калининград</option>
+                        <option value="Europe/Berlin" {{if eq .Settings.Timezone "Europe/Berlin"}}selected{{end}}>Берлин</option>
+                        <option value="Asia/Yekaterinburg" {{if eq .Settings.Timezone "Asia/Yekaterinburg"}}selected{{end}}>Екатеринбург</option>
+                        <option value="Asia/Novosibirsk" {{if eq .Settings.Timezone "Asia/Novosibirsk"}}selected{{end}}>Новосибирск</option>
+                        <option value="Asia/Vladivostok" {{if eq .Settings.Timezone "Asia/Vladivostok"}}selected{{end}}>Владивосток</option>
+                        <option value="UTC" {{if eq .Settings.Timezone "UTC"}}selected{{end}}>UTC</option>
+                    </select>
+                </label>
+                <p class="calendar-help">В первой версии времена событий отображаются в часовом поясе, указанном при их создании. Автоматический пересчёт времени совместных событий между часовыми поясами добавим позже.</p>
+            </section>
+            <section class="calendar-panel">
+                <h2>Уведомления</h2>
+                <p>Выберите удобные способы. Можно включить несколько одновременно.</p>
+                <label class="calendar-check-row"><input type="checkbox" name="notify_telegram" {{if .Settings.NotifyTelegram}}checked{{end}}> Telegram</label>
+                <label class="calendar-check-row"><input type="checkbox" name="notify_browser" {{if .Settings.NotifyBrowser}}checked{{end}}> В браузере</label>
+                <label class="calendar-check-row"><input type="checkbox" name="notify_portal" {{if .Settings.NotifyPortal}}checked{{end}}> Внутри Personal Portal</label>
+                <p class="calendar-settings-warning">Эти настройки уже сохраняются, но отправка уведомлений пока не подключена. Ничего не будет отправлено до реализации следующего этапа.</p>
+            </section>
+            <button class="calendar-button calendar-button-primary" type="submit">Сохранить настройки</button>
+        </form>
+    </main>
+</body>
+</html>

@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Календарь — Personal Portal</title>
+    <link rel="stylesheet" href="/static/portal-shell.css?v=1">
+    <link rel="stylesheet" href="/static/calendar.css?v=1">
+    <script src="/static/calendar.js?v=1" defer></script>
+</head>
+<body class="calendar-page">
+    {{template "portal-header" .Nav}}
+
+    <main class="calendar-layout">
+        <header class="calendar-heading">
+            <div>
+                <p class="calendar-eyebrow">Планирование</p>
+                <h1>Календарь</h1>
+                <p>Личные и совместные события в одном месте</p>
+            </div>
+            <div class="calendar-heading-actions">
+                <a class="calendar-button calendar-button-light" href="/calendar/settings" aria-label="Настройки календаря">⚙ Настройки</a>
+                <a class="calendar-button calendar-button-primary" href="/calendar?view={{.View}}&date={{.Date}}&mode=new">＋ Событие</a>
+            </div>
+        </header>
+
+        <section class="calendar-toolbar" aria-label="Навигация по календарю">
+            <div class="calendar-period-navigation">
+                <a class="calendar-icon-link" href="/calendar?view={{.View}}&date={{.PreviousDate}}&filter={{.Filter}}" aria-label="Предыдущий период">‹</a>
+                <h2>{{.PeriodLabel}}</h2>
+                <a class="calendar-icon-link" href="/calendar?view={{.View}}&date={{.NextDate}}&filter={{.Filter}}" aria-label="Следующий период">›</a>
+                <a class="calendar-today" href="/calendar?view={{.View}}&date={{.TodayDate}}&filter={{.Filter}}">Сегодня</a>
+            </div>
+            <div class="calendar-toggle" aria-label="Масштаб календаря">
+                <a href="/calendar?view=month&date={{.Date}}&filter={{.Filter}}" {{if eq .View "month"}}aria-current="page"{{end}}>Месяц</a>
+                <a href="/calendar?view=week&date={{.Date}}&filter={{.Filter}}" {{if eq .View "week"}}aria-current="page"{{end}}>Неделя</a>
+                <a href="/calendar?view=day&date={{.Date}}&filter={{.Filter}}" {{if eq .View "day"}}aria-current="page"{{end}}>День</a>
+            </div>
+        </section>
+
+        <section class="calendar-content">
+            <div class="calendar-main">
+                <div class="calendar-filters" aria-label="Фильтр событий">
+                    <a href="/calendar?view={{.View}}&date={{.Date}}&filter=all" {{if eq .Filter "all"}}aria-current="page"{{end}}>Все события</a>
+                    <a href="/calendar?view={{.View}}&date={{.Date}}&filter=mine" {{if eq .Filter "mine"}}aria-current="page"{{end}}>Мои</a>
+                    <a href="/calendar?view={{.View}}&date={{.Date}}&filter=shared" {{if eq .Filter "shared"}}aria-current="page"{{end}}>Совместные</a>
+                    <span class="calendar-count">В периоде: {{.TotalCount}}</span>
+                </div>
+
+                {{if eq .View "month"}}
+                <div class="calendar-month" aria-label="Календарь на месяц">
+                    <div class="calendar-weekdays">
+                        {{range .Weekdays}}<span>{{.}}</span>{{end}}
+                    </div>
+                    {{range .MonthRows}}
+                    <div class="calendar-month-week">
+                        {{range .}}
+                        <div class="calendar-month-day {{if not .IsCurrentMonth}}calendar-other-month{{end}} {{if .IsToday}}calendar-day-today{{end}}">
+                            <a class="calendar-day-number" href="/calendar?view=day&date={{.Date}}" title="Посмотреть день {{.Date}}">{{.Number}}</a>
+                            <div class="calendar-day-events">
+                                {{range .PreviewEvents}}
+                                <a href="/calendar?view=month&date={{$.Date}}&filter={{$.Filter}}&event={{.ID}}" class="calendar-event-chip calendar-color-{{.Color}} {{if not .IsMine}}calendar-event-received{{end}}" title="{{.Title}} — {{.When}}{{if not .IsMine}} · от {{.OwnerName}}{{end}}">
+                                    <span class="calendar-chip-time">{{if .AllDay}}●{{else}}{{.StartTime}}{{end}}</span>
+                                    <span class="calendar-chip-title">{{.Title}}</span>
+                                </a>
+                                {{end}}
+                                {{if .Overflow}}<a class="calendar-more-events" href="/calendar?view=day&date={{.Date}}">Ещё +{{.Overflow}}</a>{{end}}
+                            </div>
+                            <a href="/calendar?view=month&date={{.Date}}&mode=new" class="calendar-day-add" title="Создать событие" aria-label="Создать событие {{.Date}}">＋</a>
+                        </div>
+                        {{end}}
+                    </div>
+                    {{end}}
+                </div>
+                {{else}}
+                <div class="calendar-agenda">
+                    {{range .Days}}
+                    <section class="calendar-agenda-day {{if .IsToday}}calendar-agenda-today{{end}}">
+                        <header>
+                            <a href="/calendar?view=day&date={{.Date}}"><span class="calendar-agenda-number">{{.Number}}</span> <span>{{.Weekday}}</span></a>
+                            <a href="/calendar?view=day&date={{.Date}}&mode=new" class="calendar-agenda-add">＋ Добавить</a>
+                        </header>
+                        {{range .Events}}
+                        <a class="calendar-agenda-event calendar-color-{{.Color}} {{if not .IsMine}}calendar-event-received{{end}}" href="/calendar?view={{$.View}}&date={{$.Date}}&filter={{$.Filter}}&event={{.ID}}">
+                            <span class="calendar-agenda-time">{{.TimeLabel}}</span>
+                            <span class="calendar-agenda-text"><strong>{{.Title}}</strong>{{if not .IsMine}}<small>От {{.OwnerName}} ({{.OwnerLogin}}) · только просмотр</small>{{end}}</span>
+                        </a>
+                        {{else}}
+                        <p class="calendar-agenda-empty">Событий нет</p>
+                        {{end}}
+                    </section>
+                    {{end}}
+                </div>
+                {{end}}
+                <p class="calendar-legend"><span class="calendar-legend-shared"></span> События с цветной окантовкой предоставлены другим пользователем. Изменить их может только владелец.</p>
+            </div>
+
+            <aside class="calendar-sidebar">
+                {{if .ShowForm}}
+                <section class="calendar-panel">
+                    <div class="calendar-panel-title">
+                        <h2>{{if eq .FormMode "edit"}}Редактирование события{{else}}Новое событие{{end}}</h2>
+                        <a href="/calendar?view={{.View}}&date={{.Date}}">✕</a>
+                    </div>
+                    <form class="calendar-event-form" method="POST" action="{{if eq .FormMode "edit"}}/calendar/events/update{{else}}/calendar/events{{end}}">
+                        <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+                        {{if eq .FormMode "edit"}}<input type="hidden" name="id" value="{{.Form.ID}}">{{end}}
+                        <label>Название события
+                            <input name="title" type="text" maxlength="180" placeholder="Например, записаться на ТО" value="{{.Form.Title}}" required autofocus>
+                        </label>
+                        <label>Описание
+                            <textarea name="description" rows="3" maxlength="10000" placeholder="Дополнительные сведения">{{.Form.Description}}</textarea>
+                        </label>
+                        <label class="calendar-check-row">
+                            <input type="checkbox" name="all_day" {{if .Form.AllDay}}checked{{end}} data-calendar-all-day>
+                            Весь день
+                        </label>
+                        <div class="calendar-field-pair">
+                            <label>Начало
+                                <input type="date" name="start_date" value="{{.Form.StartDate}}" required>
+                            </label>
+                            <label>Окончание
+                                <input type="date" name="end_date" value="{{.Form.EndDate}}" required>
+                            </label>
+                        </div>
+                        <div class="calendar-field-pair" data-calendar-time-fields>
+                            <label>Время начала
+                                <input type="time" name="start_time" value="{{.Form.StartTime}}" required>
+                            </label>
+                            <label>Время окончания
+                                <input type="time" name="end_time" value="{{.Form.EndTime}}" required>
+                            </label>
+                        </div>
+                        <label>Цвет
+                            <select name="color">
+                                <option value="violet" {{if eq .Form.Color "violet"}}selected{{end}}>Фиолетовый</option>
+                                <option value="blue" {{if eq .Form.Color "blue"}}selected{{end}}>Синий</option>
+                                <option value="green" {{if eq .Form.Color "green"}}selected{{end}}>Зелёный</option>
+                                <option value="amber" {{if eq .Form.Color "amber"}}selected{{end}}>Оранжевый</option>
+                                <option value="rose" {{if eq .Form.Color "rose"}}selected{{end}}>Розовый</option>
+                            </select>
+                        </label>
+                        <label>Напомнить
+                            <select name="reminder">
+                                <option value="none" {{if eq .Form.Reminder "none"}}selected{{end}}>Не напоминать</option>
+                                <option value="0" {{if eq .Form.Reminder "0"}}selected{{end}}>В момент события</option>
+                                <option value="5" {{if eq .Form.Reminder "5"}}selected{{end}}>За 5 минут</option>
+                                <option value="15" {{if eq .Form.Reminder "15"}}selected{{end}}>За 15 минут</option>
+                                <option value="60" {{if eq .Form.Reminder "60"}}selected{{end}}>За час</option>
+                                <option value="1440" {{if eq .Form.Reminder "1440"}}selected{{end}}>За день</option>
+                            </select>
+                            <small>Напоминания пока не отправляются — настройка на будущее.</small>
+                        </label>
+                        <fieldset class="calendar-share-fieldset">
+                            <legend>Совместный доступ</legend>
+                            <p>Выбранные пользователи смогут только просматривать событие.</p>
+                            {{range .Collaborators}}
+                            <label class="calendar-check-row">
+                                <input type="checkbox" name="share_user_id" value="{{.ID}}" {{if sharedSelected $.Form.SharedWith .ID}}checked{{end}}>
+                                <span>{{.DisplayName}} <small>(@{{.Username}})</small></span>
+                            </label>
+                            {{else}}
+                            <small>Других пользователей пока нет.</small>
+                            {{end}}
+                        </fieldset>
+                        <button class="calendar-button calendar-button-primary" type="submit">{{if eq .FormMode "edit"}}Сохранить изменения{{else}}Создать событие{{end}}</button>
+                    </form>
+                </section>
+                {{else if .Selected}}
+                <section class="calendar-panel calendar-selected-event">
+                    <div class="calendar-panel-title"><h2>Событие</h2><a href="/calendar?view={{.View}}&date={{.Date}}">✕</a></div>
+                    <span class="calendar-detail-color calendar-color-{{.Selected.Color}}">{{if .Selected.AllDay}}Весь день{{else}}{{.Selected.TimeLabel}}{{end}}</span>
+                    <h3>{{.Selected.Title}}</h3>
+                    <p class="calendar-detail-date">{{.Selected.When}}</p>
+                    {{if .Selected.Description}}<p class="calendar-detail-description">{{.Selected.Description}}</p>{{end}}
+                    {{if not .Selected.IsMine}}
+                    <p class="calendar-readonly-note">Общий доступ · от <strong>{{.Selected.OwnerName}} (@{{.Selected.OwnerLogin}})</strong>. Вы можете только просматривать это событие.</p>
+                    {{else}}
+                    <div class="calendar-detail-actions">
+                        <a class="calendar-button calendar-button-light" href="/calendar?view={{.View}}&date={{.Date}}&edit={{.Selected.ID}}">Редактировать</a>
+                        <form method="POST" action="/calendar/events/delete" data-calendar-confirm-delete>
+                            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+                            <input type="hidden" name="id" value="{{.Selected.ID}}">
+                            <input type="hidden" name="confirm" value="delete">
+                            <button class="calendar-button calendar-button-danger" type="submit">Удалить</button>
+                        </form>
+                    </div>
+                    {{end}}
+                </section>
+                {{else}}
+                <section class="calendar-panel calendar-empty-detail">
+                    <span class="calendar-empty-symbol">▦</span>
+                    <h2>Ваши планы под рукой</h2>
+                    <p>Выберите событие для просмотра или создайте новое.</p>
+                    <a class="calendar-button calendar-button-primary" href="/calendar?view={{.View}}&date={{.Date}}&mode=new">＋ Добавить событие</a>
+                </section>
+                {{end}}
+                <section class="calendar-panel calendar-upcoming">
+                    <h2>События в этом периоде</h2>
+                    {{range .Upcoming}}
+                    <a class="calendar-upcoming-item" href="/calendar?view={{$.View}}&date={{$.Date}}&event={{.ID}}">
+                        <span class="calendar-upcoming-dot calendar-color-{{.Color}}"></span>
+                        <span><strong>{{.Title}}</strong><small>{{.When}}{{if not .IsMine}} · от {{.OwnerName}}{{end}}</small></span>
+                    </a>
+                    {{else}}<p>Ближайших событий в этом периоде нет.</p>{{end}}
+                </section>
+            </aside>
+        </section>
+    </main>
+</body>
+</html>
