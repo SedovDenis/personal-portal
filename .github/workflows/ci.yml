@@ -29,14 +29,20 @@ jobs:
         run: go test ./...
 
       - name: Сборка приложения
-        run: go build -o personal-portal .
+        run: |
+          mkdir -p release/bin
+          go build -trimpath -o release/bin/personal-portal .
 
-      
+      - name: Подготовка релизного архива
+        run: |
+          cp -r templates static release/
+          tar -czf personal-portal-linux-amd64.tar.gz -C release .
+          tar -tzf personal-portal-linux-amd64.tar.gz
+
       - name: Сохранение артефакта
         uses: actions/upload-artifact@v7
         with:
           name: personal-portal-linux-amd64
-          path: personal-portal
+          path: personal-portal-linux-amd64.tar.gz
           if-no-files-found: error
           retention-days: 7
-
